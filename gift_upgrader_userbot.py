@@ -173,9 +173,15 @@ else:
 
 
 def cmd(name: str):
-    """Зарегистрировать обработчик ИСХОДЯЩЕЙ команды `<PREFIX><name>`."""
+    """Зарегистрировать обработчик ИСХОДЯЩЕЙ команды `<PREFIX><name>`.
+
+    Используем именно `client.on(...)`, а не `events.register(...)`: register
+    только помечает функцию, но НЕ привязывает её к клиенту, поэтому бот
+    запускался бы, но не реагировал на команды. `client.on` сразу
+    регистрирует обработчик.
+    """
     pattern = re.compile(rf"^{re.escape(PREFIX)}{name}(?:\s+(.*))?$", re.DOTALL)
-    return events.register(events.NewMessage(outgoing=True, pattern=pattern))
+    return client.on(events.NewMessage(outgoing=True, pattern=pattern))
 
 
 @cmd("help")
@@ -371,10 +377,10 @@ def main():
     client.start()
     me = client.loop.run_until_complete(client.get_me())
     uname = getattr(me, "username", None) or getattr(me, "first_name", "?")
+    handlers = client.list_event_handlers()
     print(f"Userbot запущен как @{uname}. Команды с префиксом «{PREFIX}». Ctrl+C для выхода.")
-    if STRING_SESSION == "" and not os.path.exists(f"{SESSION_NAME}.session"):
-        # На всякий случай — на практике .session создастся client.start().
-        pass
+    print(f"Зарегистрировано обработчиков команд: {len(handlers)}.")
+    print(f"Проверка: отправьте себе (в «Избранное») сообщение «{PREFIX}help».")
     client.run_until_disconnected()
 
 
